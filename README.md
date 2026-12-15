@@ -1,19 +1,25 @@
-# 0220_SoundVault_PWS
+# SoundVault PWS API (`0220_SoundVault_PWS`)
 
-Backend REST API untuk **SoundVault** (Pengembangan Web Service - Semester 5), terintegrasi dengan aplikasi Android **SoundVault** (PAM).
+Backend REST API untuk aplikasi **SoundVault** (Bursa Personal Audio & IEM) pada mata kuliah **Pengembangan Web Service (Semester 5)** menggunakan Node.js, Express, PostgreSQL, Sequelize ORM, autentikasi JWT, Swagger/OpenAPI, dan deployment Vercel.
 
-## Tech Stack
-- **Runtime & Framework**: Node.js, Express.js
-- **Database & ORM**: PostgreSQL (Supabase), Sequelize
-- **Security**: JWT (`jsonwebtoken`), `bcryptjs`, Auth Middleware
-- **Documentation**: Swagger / OpenAPI (`/api-docs`)
-- **Deployment**: Vercel
+- **Repositori Mobile Android:** [0220_SoundVault](https://github.com/Dioscuri222/0220_SoundVault)
+- **Repositori API PAM Sebelumnya:** [0220_API_SoundVault](https://github.com/Dioscuri222/0220_API_SoundVault)
+- **Navigasi:** [Progress Mingguan (Weekly Progress)](#progress-mingguan-weekly-progress)
 
-## Progress Mingguan
-- **Hari 1**: Inisialisasi repository `0220_SoundVault_PWS`, setup `package.json`, `.gitignore`, `.env.example`, dan `README.md`.
+---
 
-## Links
-- **GitHub**: https://github.com/Dioscuri222/0220_SoundVault_PWS
-- **Vercel**: *(Menyusul setelah deploy)*
-- **ERD (G-Docs)**: *(Menyusul)*
-- **Use Case Diagram (G-Docs)**: *(Menyusul)*
+## Tautan & Dokumentasi
+- **Vercel Deployment:** *(Menyusul setelah deploy)*
+- **Swagger UI (`/api-docs`):** *(Menyusul setelah deploy)*
+- **Entity Relationship Diagram (ERD - G-Docs):** *(Menyusul)*
+- **Use Case Diagram (G-Docs):** *(Menyusul)*
+
+---
+
+## Progress Mingguan (Weekly Progress)
+
+### Week 1 (15 Desember 2026)
+- **Inisialisasi Proyek & Konfigurasi Dasar** ( `bbf0257` ): Menyiapkan struktur awal repositori `0220_SoundVault_PWS`, `package.json` (Express, PostgreSQL, Sequelize, JWT, bcryptjs), `.gitignore`, `.env.example`, dan `README.md`.
+- **Konfigurasi Database Sequelize & PostgreSQL** ( `b0af61f` ): Menambahkan `config/config.js` dan `config/db.js` dengan dukungan koneksi lokal maupun cloud database (`POSTGRES_URL` / `DATABASE_URL` SSL untuk Supabase & Vercel).
+- **Model Sequelize & Relasi Tabel** ( `e1195c4` ): Mengimplementasikan `models/index.js` (`dialectModule: pg`) serta 5 model beserta asosiasinya (`User`, `AudioBrand`, `ListingItem`, `TransactionOffer`, dan `Wishlist`).
+- **Middleware & Modul Autentikasi JWT** ( `8392387` ): Membuat `middleware/authMiddleware.js` (`verifyToken`, `requireAdmin`), `controllers/authController.js` berbasis Sequelize (`register`, `login`, `refresh`, `logout`), serta `routes/authRoutes.js`.
