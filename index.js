@@ -1,0 +1,64 @@
+const express = require("express");
+const cors = require("cors");
+require("dotenv").config();
+
+const connectDatabase = require("./config/db");
+const authRoutes = require("./routes/authRoutes");
+const brandRoutes = require("./routes/brandRoutes");
+const listingRoutes = require("./routes/listingRoutes");
+
+const app = express();
+
+// Middleware dasar untuk CORS dan parsing body JSON/URL-encoded
+app.use(cors());
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// Endpoint health check untuk memastikan layanan API aktif
+app.get("/api/health", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "SoundVault PWS API berjalan normal",
+    data: null
+  });
+});
+
+// Inisialisasi koneksi database secara lazy agar ramah terhadap Vercel serverless
+let databaseReady = false;
+let databasePromise = null;
+
+app.use(async (req, res, next) => {
+  try {
+    if (!databaseReady) {
+      if (!databasePromise) {
+        databasePromise = connectDatabase();
+      }
+      await databasePromise;
+      databaseReady = true;
+    }
+    next();
+  } catch (error) {
+    console.error("Database initialization failed:", error.message);
+    databasePromise = null;
+    return res.status(500).json({
+      success: false,
+      message: "Gagal menginisialisasi koneksi database",
+      data: null
+    });
+  }
+});
+
+// Pendaftaran seluruh rute utama API
+app.use("/api/auth", authRoutes);
+app.use("/api/brands", brandRoutes);
+app.use("/api/listings", listingRoutes);
+
+// Jalankan server lokal hanya ketika index.js dieksekusi langsung (bukan di Vercel)
+if (require.main === module && !process.env.VERCEL) {
+  const port = process.env.PORT || 3000;
+  app.listen(port, "0.0.0.0", () => {
+    console.log(`SoundVault PWS API aktif pada http://localhost:${port}`);
+  });
+}
+
+module.exports = app;
