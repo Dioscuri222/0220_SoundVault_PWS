@@ -18,8 +18,11 @@ Backend REST API untuk aplikasi **SoundVault** (Bursa Personal Audio & IEM) pada
 
 ## Progress Mingguan (Weekly Progress)
 
-### Week 1 (15 Desember 2026)
+### Week 1 (15–16 Desember 2026)
 - **Inisialisasi Proyek & Konfigurasi Dasar** ( `bbf0257` ): Menyiapkan struktur awal repositori `0220_SoundVault_PWS`, `package.json` (Express, PostgreSQL, Sequelize, JWT, bcryptjs), `.gitignore`, `.env.example`, dan `README.md`.
 - **Konfigurasi Database Sequelize & PostgreSQL** ( `b0af61f` ): Menambahkan `config/config.js` dan `config/db.js` dengan dukungan koneksi lokal maupun cloud database (`POSTGRES_URL` / `DATABASE_URL` SSL untuk Supabase & Vercel).
 - **Model Sequelize & Relasi Tabel** ( `e1195c4` ): Mengimplementasikan `models/index.js` (`dialectModule: pg`) serta 5 model beserta asosiasinya (`User`, `AudioBrand`, `ListingItem`, `TransactionOffer`, dan `Wishlist`).
 - **Middleware & Modul Autentikasi JWT** ( `8392387` ): Membuat `middleware/authMiddleware.js` (`verifyToken`, `requireAdmin`), `controllers/authController.js` berbasis Sequelize (`register`, `login`, `refresh`, `logout`), serta `routes/authRoutes.js`.
+- **Modul CRUD Merek Audio (`/api/brands`)** ( `2618408` ): Mengimplementasikan `controllers/brandController.js` dan `routes/brandRoutes.js` berbasis Sequelize dengan pencarian opsional serta proteksi `verifyToken` & `requireAdmin`.
+- **Modul CRUD Listing Produk Audio (`/api/listings`)** ( `1d60403` ): Mengimplementasikan `controllers/listingController.js` dan `routes/listingRoutes.js` berbasis Sequelize dengan pencarian multi-filter, relasi `brand` & `seller`, serta *ownership control*.
+- **Entry Point Server Express (`index.js`)** ( `36971a2` ): Menambahkan `index.js` dengan endpoint `/api/health`, inisialisasi database *lazy* untuk Vercel serverless, dan pendaftaran rute `/api/auth`, `/api/brands`, serta `/api/listings`.
