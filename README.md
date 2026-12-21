@@ -18,6 +18,12 @@ Backend REST API untuk aplikasi **SoundVault** (Bursa Personal Audio & IEM) pada
 
 ## Progress Mingguan (Weekly Progress)
 
+### Week 2 (21 Desember 2026)
+- **Modul Transaksi Penawaran (`/api/offers`)** ( `4791fe9` ): Mengimplementasikan `controllers/offerController.js` dan `routes/offerRoutes.js` berbasis Sequelize untuk pengajuan `NEGO`/`DIRECT_BUY`, daftar penawaran `outgoing`/`incoming`, respon atomik penjual (`sequelize.transaction()` + row lock), pembatalan, dan penyelesaian transaksi.
+- **Modul Wishlist (`/api/wishlists`)** ( `ccc986c` ): Mengimplementasikan `controllers/wishlistController.js` dan `routes/wishlistRoutes.js` berbasis Sequelize untuk manajemen wishlist per pengguna (`GET`, `POST`, `PATCH /:id`, `DELETE /:id`).
+- **Integrasi Rute API (`index.js`)** ( `7fcced9` ): Mendaftarkan rute `/api/offers` dan `/api/wishlists` pada `index.js`.
+- **Seeder Data Awal (`seed.js`)** ( `8e2ea99` ): Menambahkan `seed.js` idempotent berbasis Sequelize (akun `ADMIN` & `USER`, merek audio, dan contoh listing) serta skrip `npm run seed` di `package.json`.
+
 ### Week 1 (15–16 Desember 2026)
 - **Inisialisasi Proyek & Konfigurasi Dasar** ( `bbf0257` ): Menyiapkan struktur awal repositori `0220_SoundVault_PWS`, `package.json` (Express, PostgreSQL, Sequelize, JWT, bcryptjs), `.gitignore`, `.env.example`, dan `README.md`.
 - **Konfigurasi Database Sequelize & PostgreSQL** ( `b0af61f` ): Menambahkan `config/config.js` dan `config/db.js` dengan dukungan koneksi lokal maupun cloud database (`POSTGRES_URL` / `DATABASE_URL` SSL untuk Supabase & Vercel).
