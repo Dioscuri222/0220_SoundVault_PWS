@@ -6,6 +6,8 @@ const connectDatabase = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
 const brandRoutes = require("./routes/brandRoutes");
 const listingRoutes = require("./routes/listingRoutes");
+const offerRoutes = require("./routes/offerRoutes");
+const wishlistRoutes = require("./routes/wishlistRoutes");
 
 const app = express();
 
@@ -52,6 +54,8 @@ app.use(async (req, res, next) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/brands", brandRoutes);
 app.use("/api/listings", listingRoutes);
+app.use("/api/offers", offerRoutes);
+app.use("/api/wishlists", wishlistRoutes);
 
 // Jalankan server lokal hanya ketika index.js dieksekusi langsung (bukan di Vercel)
 if (require.main === module && !process.env.VERCEL) {
