@@ -18,11 +18,15 @@ Backend REST API untuk aplikasi **SoundVault** (Bursa Personal Audio & IEM) pada
 
 ## Progress Mingguan (Weekly Progress)
 
-### Week 2 (21 Desember 2026)
+### Week 2 (21–22 Desember 2026)
 - **Modul Transaksi Penawaran (`/api/offers`)** ( `4791fe9` ): Mengimplementasikan `controllers/offerController.js` dan `routes/offerRoutes.js` berbasis Sequelize untuk pengajuan `NEGO`/`DIRECT_BUY`, daftar penawaran `outgoing`/`incoming`, respon atomik penjual (`sequelize.transaction()` + row lock), pembatalan, dan penyelesaian transaksi.
 - **Modul Wishlist (`/api/wishlists`)** ( `ccc986c` ): Mengimplementasikan `controllers/wishlistController.js` dan `routes/wishlistRoutes.js` berbasis Sequelize untuk manajemen wishlist per pengguna (`GET`, `POST`, `PATCH /:id`, `DELETE /:id`).
 - **Integrasi Rute API (`index.js`)** ( `7fcced9` ): Mendaftarkan rute `/api/offers` dan `/api/wishlists` pada `index.js`.
 - **Seeder Data Awal (`seed.js`)** ( `8e2ea99` ): Menambahkan `seed.js` idempotent berbasis Sequelize (akun `ADMIN` & `USER`, merek audio, dan contoh listing) serta skrip `npm run seed` di `package.json`.
+- **Dokumentasi OpenAPI 3.0 (`docs/openapi.json`)** ( `c874f3b` ): Menulis spesifikasi 15 path (24 operasi) lengkap dengan schema request/response dan autentikasi Bearer Token.
+- **Router Swagger UI CDN (`docs/swagger.js`)** ( `6521214` ): Menyajikan `/openapi.json` dan `/api-docs` memakai aset CDN `swagger-ui-dist@5.36.0` agar aman di Vercel serverless.
+- **Integrasi Swagger UI (`index.js`)** ( `fec7aa2` ): Memasang `docs/swagger.js` sebelum middleware koneksi database *lazy* agar dokumentasi dapat dibuka tanpa login dan tanpa menunggu DB.
+- **Smoke Test Swagger (`tests/swagger.test.js`)** ( `273f4a1` ): Menambahkan pengujian kecocokan 24 operasi OpenAPI dengan router Express, validasi `$ref`, dan skrip `npm test`.
 
 ### Week 1 (15–16 Desember 2026)
 - **Inisialisasi Proyek & Konfigurasi Dasar** ( `bbf0257` ): Menyiapkan struktur awal repositori `0220_SoundVault_PWS`, `package.json` (Express, PostgreSQL, Sequelize, JWT, bcryptjs), `.gitignore`, `.env.example`, dan `README.md`.
