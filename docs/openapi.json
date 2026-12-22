@@ -1,0 +1,417 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "SoundVault PWS API",
+    "version": "1.0.0",
+    "description": "REST API Bursa Personal Audio & IEM untuk mata kuliah Pengembangan Web Service. Register dan login untuk mendapatkan access_token, lalu masukkan pada tombol Authorize."
+  },
+  "servers": [
+    {
+      "url": "/api",
+      "description": "Server aktif (localhost atau Vercel)"
+    }
+  ],
+  "tags": [
+    { "name": "Health", "description": "Status layanan API" },
+    { "name": "Auth", "description": "Registrasi, login, refresh token, dan logout" },
+    { "name": "Brands", "description": "CRUD merek audio (kelola khusus ADMIN)" },
+    { "name": "Listings", "description": "CRUD & filter listing produk audio" },
+    { "name": "Offers", "description": "Pengajuan dan negosiasi transaksi" },
+    { "name": "Wishlists", "description": "Daftar wishlist per pengguna" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "ApiResponse": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean" },
+          "message": { "type": "string" },
+          "data": { "nullable": true }
+        }
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "required": ["nama_lengkap", "email", "password", "no_telepon"],
+        "properties": {
+          "nama_lengkap": { "type": "string", "example": "Budi Santoso" },
+          "email": { "type": "string", "format": "email", "example": "budi@example.com" },
+          "password": { "type": "string", "format": "password", "minLength": 8, "example": "password123" },
+          "no_telepon": { "type": "string", "example": "081234567890" }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": ["email", "password"],
+        "properties": {
+          "email": { "type": "string", "format": "email", "example": "user@soundvault.id" },
+          "password": { "type": "string", "format": "password", "example": "password123" }
+        }
+      },
+      "RefreshRequest": {
+        "type": "object",
+        "required": ["refresh_token"],
+        "properties": {
+          "refresh_token": { "type": "string" }
+        }
+      },
+      "BrandRequest": {
+        "type": "object",
+        "required": ["brand_name", "country_origin"],
+        "properties": {
+          "brand_name": { "type": "string", "example": "Tangzu" },
+          "country_origin": { "type": "string", "example": "China" },
+          "description": { "type": "string", "nullable": true, "example": "Produsen IEM dengan tuning vokal." }
+        }
+      },
+      "ListingRequest": {
+        "type": "object",
+        "required": ["brand_id", "item_name", "category", "driver_type", "connector_type", "sound_signature", "item_condition", "price"],
+        "properties": {
+          "brand_id": { "type": "integer", "example": 1 },
+          "item_name": { "type": "string", "example": "Tangzu Wan'er S.G" },
+          "category": { "type": "string", "enum": ["IEM", "DAC_AMP", "CABLE", "ACCESSORY"], "example": "IEM" },
+          "driver_type": { "type": "string", "example": "1DD" },
+          "connector_type": { "type": "string", "example": "2-Pin 0.78mm" },
+          "sound_signature": { "type": "string", "example": "Warm" },
+          "item_condition": { "type": "string", "enum": ["NEW", "USED"], "example": "USED" },
+          "price": { "type": "number", "example": 210000 },
+          "description": { "type": "string", "nullable": true, "example": "Kondisi mulus lengkap box." }
+        }
+      },
+      "OfferCreateRequest": {
+        "type": "object",
+        "required": ["item_id", "offer_type"],
+        "properties": {
+          "item_id": { "type": "integer", "example": 1 },
+          "offer_type": { "type": "string", "enum": ["NEGO", "DIRECT_BUY"], "example": "NEGO" },
+          "offered_price": { "type": "number", "example": 190000, "description": "Wajib > 0 untuk NEGO; diabaikan untuk DIRECT_BUY." }
+        }
+      },
+      "OfferRespondRequest": {
+        "type": "object",
+        "required": ["action"],
+        "properties": {
+          "action": { "type": "string", "enum": ["ACCEPTED", "REJECTED"], "example": "ACCEPTED" }
+        }
+      },
+      "WishlistCreateRequest": {
+        "type": "object",
+        "required": ["item_id"],
+        "properties": {
+          "item_id": { "type": "integer", "example": 1 },
+          "notes": { "type": "string", "maxLength": 200, "nullable": true, "example": "Tunggu gajian." }
+        }
+      },
+      "WishlistNotesRequest": {
+        "type": "object",
+        "properties": {
+          "notes": { "type": "string", "maxLength": 200, "nullable": true, "example": "Coba nego tipis." }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": ["Health"],
+        "summary": "Cek status server API",
+        "security": [],
+        "responses": {
+          "200": { "description": "API berjalan normal", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } }
+        }
+      }
+    },
+    "/auth/register": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Registrasi akun pengguna baru",
+        "security": [],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RegisterRequest" } } } },
+        "responses": {
+          "201": { "description": "Registrasi berhasil" },
+          "400": { "description": "Input tidak valid" },
+          "409": { "description": "Email sudah terdaftar" }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Login dan dapatkan access & refresh token",
+        "security": [],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LoginRequest" } } } },
+        "responses": {
+          "200": { "description": "Login berhasil" },
+          "400": { "description": "Email/password wajib diisi" },
+          "401": { "description": "Kredensial salah" }
+        }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Perbarui access token memakai refresh token",
+        "security": [],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RefreshRequest" } } } },
+        "responses": {
+          "200": { "description": "Access token diperbarui" },
+          "401": { "description": "Refresh token tidak valid/dicabut" }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Logout dan cabut sesi refresh token",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Logout berhasil" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/brands": {
+      "get": {
+        "tags": ["Brands"],
+        "summary": "Daftar merek audio",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "search", "in": "query", "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "Daftar merek berhasil dimuat" },
+          "401": { "description": "Unauthorized" }
+        }
+      },
+      "post": {
+        "tags": ["Brands"],
+        "summary": "Tambah merek audio (khusus ADMIN)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/BrandRequest" } } } },
+        "responses": {
+          "201": { "description": "Merek ditambahkan" },
+          "400": { "description": "Input tidak valid" },
+          "403": { "description": "Bukan ADMIN" },
+          "409": { "description": "Merek sudah terdaftar" }
+        }
+      }
+    },
+    "/brands/{id}": {
+      "get": {
+        "tags": ["Brands"],
+        "summary": "Detail merek audio",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": {
+          "200": { "description": "Detail merek ditemukan" },
+          "404": { "description": "Tidak ditemukan" }
+        }
+      },
+      "put": {
+        "tags": ["Brands"],
+        "summary": "Perbarui merek audio (khusus ADMIN)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/BrandRequest" } } } },
+        "responses": {
+          "200": { "description": "Merek diperbarui" },
+          "403": { "description": "Bukan ADMIN" },
+          "404": { "description": "Tidak ditemukan" }
+        }
+      },
+      "delete": {
+        "tags": ["Brands"],
+        "summary": "Hapus merek audio (khusus ADMIN)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": {
+          "200": { "description": "Merek dihapus" },
+          "403": { "description": "Bukan ADMIN" },
+          "409": { "description": "Masih dipakai oleh listing" }
+        }
+      }
+    },
+    "/listings": {
+      "get": {
+        "tags": ["Listings"],
+        "summary": "Daftar & multi-filter listing produk audio",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "search", "in": "query", "schema": { "type": "string" } },
+          { "name": "category", "in": "query", "schema": { "type": "string", "enum": ["IEM", "DAC_AMP", "CABLE", "ACCESSORY"] } },
+          { "name": "brand_id", "in": "query", "schema": { "type": "integer" } },
+          { "name": "driver_type", "in": "query", "schema": { "type": "string" } },
+          { "name": "connector_type", "in": "query", "schema": { "type": "string" } },
+          { "name": "sound_signature", "in": "query", "schema": { "type": "string" } },
+          { "name": "item_condition", "in": "query", "schema": { "type": "string", "enum": ["NEW", "USED"] } },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["AVAILABLE", "RESERVED", "SOLD"] } }
+        ],
+        "responses": {
+          "200": { "description": "Daftar listing dimuat" },
+          "401": { "description": "Unauthorized" }
+        }
+      },
+      "post": {
+        "tags": ["Listings"],
+        "summary": "Publikasikan listing produk baru",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ListingRequest" } } } },
+        "responses": {
+          "201": { "description": "Listing dibuat" },
+          "400": { "description": "Input tidak valid" }
+        }
+      }
+    },
+    "/listings/{id}": {
+      "get": {
+        "tags": ["Listings"],
+        "summary": "Detail produk audio",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": {
+          "200": { "description": "Detail produk dimuat" },
+          "404": { "description": "Tidak ditemukan" }
+        }
+      },
+      "put": {
+        "tags": ["Listings"],
+        "summary": "Perbarui listing (pemilik atau ADMIN)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ListingRequest" } } } },
+        "responses": {
+          "200": { "description": "Listing diperbarui" },
+          "403": { "description": "Bukan pemilik/ADMIN" },
+          "404": { "description": "Tidak ditemukan" }
+        }
+      },
+      "delete": {
+        "tags": ["Listings"],
+        "summary": "Hapus listing (pemilik atau ADMIN)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": {
+          "200": { "description": "Listing dihapus" },
+          "403": { "description": "Bukan pemilik/ADMIN" },
+          "409": { "description": "Sudah SOLD atau terikat transaksi" }
+        }
+      }
+    },
+    "/offers": {
+      "get": {
+        "tags": ["Offers"],
+        "summary": "Daftar penawaran keluar (outgoing) atau masuk (incoming)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "type", "in": "query", "schema": { "type": "string", "enum": ["outgoing", "incoming"], "default": "outgoing" } },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["PENDING", "ACCEPTED", "REJECTED", "CANCELLED", "COMPLETED"] } },
+          { "name": "search", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Daftar penawaran dimuat" },
+          "400": { "description": "Parameter tidak valid" }
+        }
+      },
+      "post": {
+        "tags": ["Offers"],
+        "summary": "Ajukan penawaran NEGO atau DIRECT_BUY",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OfferCreateRequest" } } } },
+        "responses": {
+          "201": { "description": "Penawaran dikirim" },
+          "400": { "description": "Input tidak valid" },
+          "409": { "description": "Duplikat PENDING atau barang tidak AVAILABLE" }
+        }
+      }
+    },
+    "/offers/{id}/respond": {
+      "patch": {
+        "tags": ["Offers"],
+        "summary": "Terima atau tolak penawaran (khusus penjual)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OfferRespondRequest" } } } },
+        "responses": {
+          "200": { "description": "Respon diproses" },
+          "403": { "description": "Bukan pemilik barang" },
+          "409": { "description": "Status tidak valid" }
+        }
+      }
+    },
+    "/offers/{id}/cancel": {
+      "patch": {
+        "tags": ["Offers"],
+        "summary": "Batalkan penawaran PENDING (khusus pembeli)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": {
+          "200": { "description": "Penawaran dibatalkan" },
+          "403": { "description": "Bukan pengaju tawaran" },
+          "409": { "description": "Bukan PENDING" }
+        }
+      }
+    },
+    "/offers/{id}/complete": {
+      "patch": {
+        "tags": ["Offers"],
+        "summary": "Tandai transaksi ACCEPTED sebagai COMPLETED",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": {
+          "200": { "description": "Transaksi COMPLETED" },
+          "403": { "description": "Tidak terlibat dalam transaksi" },
+          "409": { "description": "Bukan ACCEPTED" }
+        }
+      }
+    },
+    "/wishlists": {
+      "get": {
+        "tags": ["Wishlists"],
+        "summary": "Daftar wishlist pengguna",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "search", "in": "query", "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "Daftar wishlist dimuat" }
+        }
+      },
+      "post": {
+        "tags": ["Wishlists"],
+        "summary": "Tambah listing ke wishlist",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WishlistCreateRequest" } } } },
+        "responses": {
+          "201": { "description": "Wishlist ditambahkan" },
+          "409": { "description": "Sudah ada di wishlist" }
+        }
+      }
+    },
+    "/wishlists/{id}": {
+      "patch": {
+        "tags": ["Wishlists"],
+        "summary": "Perbarui catatan wishlist",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WishlistNotesRequest" } } } },
+        "responses": {
+          "200": { "description": "Catatan diperbarui" },
+          "404": { "description": "Wishlist tidak ditemukan" }
+        }
+      },
+      "delete": {
+        "tags": ["Wishlists"],
+        "summary": "Hapus item dari wishlist",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": {
+          "200": { "description": "Wishlist dihapus" },
+          "404": { "description": "Wishlist tidak ditemukan" }
+        }
+      }
+    }
+  }
+}
