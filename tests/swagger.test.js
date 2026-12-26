@@ -25,14 +25,16 @@ const routers = [
   ["/brands", require("../routes/brandRoutes")],
   ["/listings", require("../routes/listingRoutes")],
   ["/offers", require("../routes/offerRoutes")],
-  ["/wishlists", require("../routes/wishlistRoutes")]
+  ["/wishlists", require("../routes/wishlistRoutes")],
+  ["/chat", require("../routes/chatRoutes")]
 ];
 
 const PUBLIC_OPS = new Set([
   "get /health",
   "post /auth/register",
   "post /auth/login",
-  "post /auth/refresh"
+  "post /auth/refresh",
+  "post /chat"
 ]);
 
 test("Swagger UI, OpenAPI 3.0, security, dan kecocokan seluruh rute Express", async () => {
@@ -44,10 +46,14 @@ test("Swagger UI, OpenAPI 3.0, security, dan kecocokan seluruh rute Express", as
     });
     const base = `http://127.0.0.1:${server.address().port}`;
 
-    // 1. Swagger UI & OpenAPI dapat diakses tanpa menyentuh database
+    // 1. Swagger UI, OpenAPI & halaman chatbot dapat diakses tanpa menyentuh database
     const docs = await fetch(base + "/api-docs");
     assert.equal(docs.status, 200);
     assert.match(await docs.text(), /SwaggerUIBundle/);
+
+    const chatPage = await fetch(base + "/chatbot");
+    assert.equal(chatPage.status, 200);
+    assert.match(await chatPage.text(), /SoundVault Assistant/);
 
     const response = await fetch(base + "/openapi.json");
     assert.equal(response.status, 200);
@@ -73,7 +79,7 @@ test("Swagger UI, OpenAPI 3.0, security, dan kecocokan seluruh rute Express", as
       Object.keys(ops).map((m) => `${m} ${p}`)
     );
     assert.deepEqual(documented.sort(), actual.sort());
-    assert.equal(documented.length, 24);
+    assert.equal(documented.length, 25);
 
     // 3. Pastikan skema keamanan Bearer Token sesuai
     for (const [p, ops] of Object.entries(spec.paths)) {

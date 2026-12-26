@@ -17,7 +17,8 @@
     { "name": "Brands", "description": "CRUD merek audio (kelola khusus ADMIN)" },
     { "name": "Listings", "description": "CRUD & filter listing produk audio" },
     { "name": "Offers", "description": "Pengajuan dan negosiasi transaksi" },
-    { "name": "Wishlists", "description": "Daftar wishlist per pengguna" }
+    { "name": "Wishlists", "description": "Daftar wishlist per pengguna" },
+    { "name": "Chatbot", "description": "Asisten SoundVault berbasis FAQ & katalog produk" }
   ],
   "components": {
     "securitySchemes": {
@@ -113,6 +114,13 @@
         "type": "object",
         "properties": {
           "notes": { "type": "string", "maxLength": 200, "nullable": true, "example": "Coba nego tipis." }
+        }
+      },
+      "ChatRequest": {
+        "type": "object",
+        "required": ["message"],
+        "properties": {
+          "message": { "type": "string", "maxLength": 500, "example": "Rekomendasi IEM" }
         }
       }
     }
@@ -410,6 +418,18 @@
         "responses": {
           "200": { "description": "Wishlist dihapus" },
           "404": { "description": "Wishlist tidak ditemukan" }
+        }
+      }
+    },
+    "/chat": {
+      "post": {
+        "tags": ["Chatbot"],
+        "summary": "Kirim pesan ke asisten chatbot SoundVault",
+        "security": [],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ChatRequest" } } } },
+        "responses": {
+          "200": { "description": "Balasan chatbot berhasil dibuat", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } },
+          "400": { "description": "Pesan kosong atau melebihi batas karakter" }
         }
       }
     }
