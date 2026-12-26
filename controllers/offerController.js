@@ -36,12 +36,13 @@ const formatOffer = (offer) => {
 // 1. POST /api/offers — Mengajukan penawaran harga (NEGO) atau beli langsung (DIRECT_BUY)
 const createOffer = async (req, res) => {
   const buyerId = req.user.id_user;
-  const { item_id, offer_type, offered_price } = req.body;
+  const { item_id, offer_type, offered_price } = req.body || {};
+  const parsedItemId = Number(item_id);
 
-  if (!item_id || !offer_type) {
+  if (!Number.isInteger(parsedItemId) || parsedItemId <= 0 || !offer_type) {
     return res.status(400).json({
       success: false,
-      message: "item_id dan offer_type wajib diisi",
+      message: "item_id (angka valid) dan offer_type wajib diisi",
       data: null
     });
   }
@@ -56,7 +57,7 @@ const createOffer = async (req, res) => {
   }
 
   try {
-    const listing = await ListingItem.findByPk(item_id);
+    const listing = await ListingItem.findByPk(parsedItemId);
     if (!listing) {
       return res.status(404).json({
         success: false,
@@ -99,7 +100,7 @@ const createOffer = async (req, res) => {
 
     // Cegah duplikasi tawaran PENDING oleh pembeli yang sama pada produk yang sama
     const existingPending = await TransactionOffer.findOne({
-      where: { item_id, buyer_id: buyerId, status: "PENDING" }
+      where: { item_id: parsedItemId, buyer_id: buyerId, status: "PENDING" }
     });
     if (existingPending) {
       return res.status(409).json({
@@ -110,7 +111,7 @@ const createOffer = async (req, res) => {
     }
 
     const created = await TransactionOffer.create({
-      item_id,
+      item_id: parsedItemId,
       buyer_id: buyerId,
       offered_price: finalPrice,
       offer_type: normalizedType,
@@ -214,8 +215,12 @@ const getOffers = async (req, res) => {
 // 3. PATCH /api/offers/:id/respond — Menyetujui (ACCEPTED) atau menolak (REJECTED) penawaran secara atomik
 const respondOffer = async (req, res) => {
   const sellerId = req.user.id_user;
-  const offerId = req.params.id;
-  const normalizedAction = String(req.body.action || "").toUpperCase();
+  const offerId = Number(req.params.id);
+  const normalizedAction = String((req.body && req.body.action) || "").toUpperCase();
+
+  if (!Number.isInteger(offerId) || offerId <= 0) {
+    return res.status(400).json({ success: false, message: "ID penawaran tidak valid", data: null });
+  }
 
   if (!["ACCEPTED", "REJECTED"].includes(normalizedAction)) {
     return res.status(400).json({
@@ -313,8 +318,13 @@ const respondOffer = async (req, res) => {
 
 // 4. PATCH /api/offers/:id/cancel — Membatalkan penawaran PENDING oleh pembeli
 const cancelOffer = async (req, res) => {
+  const offerId = Number(req.params.id);
+  if (!Number.isInteger(offerId) || offerId <= 0) {
+    return res.status(400).json({ success: false, message: "ID penawaran tidak valid", data: null });
+  }
+
   try {
-    const offer = await TransactionOffer.findByPk(req.params.id);
+    const offer = await TransactionOffer.findByPk(offerId);
     if (!offer) {
       return res.status(404).json({ success: false, message: "Data penawaran tidak ditemukan", data: null });
     }
@@ -352,8 +362,13 @@ const cancelOffer = async (req, res) => {
 
 // 5. PATCH /api/offers/:id/complete — Menandai transaksi ACCEPTED sebagai COMPLETED
 const completeOffer = async (req, res) => {
+  const offerId = Number(req.params.id);
+  if (!Number.isInteger(offerId) || offerId <= 0) {
+    return res.status(400).json({ success: false, message: "ID transaksi tidak valid", data: null });
+  }
+
   try {
-    const offer = await TransactionOffer.findByPk(req.params.id, {
+    const offer = await TransactionOffer.findByPk(offerId, {
       include: [{ model: ListingItem, as: "item", attributes: ["seller_id"] }]
     });
 

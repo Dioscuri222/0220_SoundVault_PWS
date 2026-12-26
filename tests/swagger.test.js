@@ -1,6 +1,7 @@
 // Smoke test dokumentasi OpenAPI, Swagger UI, dan kecocokan seluruh rute tanpa database sungguhan.
 const assert = require("node:assert/strict");
 const test = require("node:test");
+const jwt = require("jsonwebtoken");
 
 process.env.NODE_ENV = "development";
 process.env.DB_DIALECT = "postgres";
@@ -105,13 +106,43 @@ test("Swagger UI, OpenAPI 3.0, security, dan kecocokan seluruh rute Express", as
     assert.equal(protectedRes.status, 401);
     assert.equal(databaseCalls, 1);
 
-    // 6. Endpoint login memvalidasi payload kosong (400)
+    // 6. Endpoint login memvalidasi payload kosong dan payload non-string (400)
     const loginRes = await fetch(base + "/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: "{}"
     });
     assert.equal(loginRes.status, 400);
+
+    const badTypeLogin = await fetch(base + "/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: { $ne: "" }, password: 123 })
+    });
+    assert.equal(badTypeLogin.status, 400);
+
+    // 7. Header keamanan aktif dan refresh token ditolak pada endpoint Bearer
+    assert.equal(docs.headers.get("x-powered-by"), null);
+    assert.equal(docs.headers.get("x-content-type-options"), "nosniff");
+    assert.equal(docs.headers.get("x-frame-options"), "DENY");
+
+    const refreshToken = jwt.sign(
+      { id_user: 1, email: "a@b.c", role: "USER", token_type: "refresh" },
+      process.env.JWT_SECRET,
+      { algorithm: "HS256", expiresIn: "1h" }
+    );
+    const wrongTypeRes = await fetch(base + "/api/brands", {
+      headers: { Authorization: `Bearer ${refreshToken}` }
+    });
+    assert.equal(wrongTypeRes.status, 401);
+
+    // 8. Validasi pesan kosong pada endpoint chatbot (400)
+    const emptyChat = await fetch(base + "/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: "   " })
+    });
+    assert.equal(emptyChat.status, 400);
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }

@@ -4,34 +4,40 @@ const { User } = require("../models");
 
 const getAccessSecret = () => process.env.JWT_ACCESS_SECRET || process.env.JWT_SECRET;
 const getRefreshSecret = () => process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET;
+const isNonEmptyString = (val) => typeof val === "string" && val.trim().length > 0;
 
+// Membuat pasangan access token dan refresh token dengan penanda token_type
 const generateTokens = (user) => {
-  const payload = {
+  const basePayload = {
     id_user: user.id_user,
     email: user.email,
     role: user.role
   };
 
-  const accessToken = jwt.sign(payload, getAccessSecret(), {
-    expiresIn: process.env.JWT_ACCESS_EXPIRES || "15m"
-  });
+  const accessToken = jwt.sign(
+    { ...basePayload, token_type: "access" },
+    getAccessSecret(),
+    { algorithm: "HS256", expiresIn: process.env.JWT_ACCESS_EXPIRES || "15m" }
+  );
 
-  const refreshToken = jwt.sign(payload, getRefreshSecret(), {
-    expiresIn: process.env.JWT_REFRESH_EXPIRES || "7d"
-  });
+  const refreshToken = jwt.sign(
+    { ...basePayload, token_type: "refresh" },
+    getRefreshSecret(),
+    { algorithm: "HS256", expiresIn: process.env.JWT_REFRESH_EXPIRES || "7d" }
+  );
 
   return { accessToken, refreshToken };
 };
 
-// POST /api/auth/register
+// POST /api/auth/register — Registrasi akun pengguna baru dengan role USER
 exports.register = async (req, res) => {
   try {
-    const { nama_lengkap, email, password, no_telepon } = req.body;
+    const { nama_lengkap, email, password, no_telepon } = req.body || {};
 
-    if (!nama_lengkap || !email || !password || !no_telepon) {
+    if (!isNonEmptyString(nama_lengkap) || !isNonEmptyString(email) || typeof password !== "string" || !isNonEmptyString(no_telepon)) {
       return res.status(400).json({
         success: false,
-        message: "Semua kolom wajib diisi (nama_lengkap, email, password, no_telepon)",
+        message: "Semua kolom wajib diisi berupa teks (nama_lengkap, email, password, no_telepon)",
         data: null
       });
     }
@@ -82,15 +88,16 @@ exports.register = async (req, res) => {
     if (err.name === "SequelizeUniqueConstraintError") {
       return res.status(409).json({ success: false, message: "Email sudah terdaftar", data: null });
     }
-    return res.status(500).json({ success: false, message: err.message, data: null });
+    console.error("Error register:", err.message);
+    return res.status(500).json({ success: false, message: "Terjadi kesalahan server saat registrasi", data: null });
   }
 };
 
-// POST /api/auth/login
+// POST /api/auth/login — Verifikasi kredensial dan terbitkan access & refresh token
 exports.login = async (req, res) => {
   try {
-    const { email, password } = req.body;
-    if (!email || !password) {
+    const { email, password } = req.body || {};
+    if (!isNonEmptyString(email) || typeof password !== "string" || !password) {
       return res.status(400).json({
         success: false,
         message: "Email dan kata sandi wajib diisi",
@@ -138,15 +145,16 @@ exports.login = async (req, res) => {
       }
     });
   } catch (err) {
-    return res.status(500).json({ success: false, message: err.message, data: null });
+    console.error("Error login:", err.message);
+    return res.status(500).json({ success: false, message: "Terjadi kesalahan server saat login", data: null });
   }
 };
 
-// POST /api/auth/refresh
+// POST /api/auth/refresh — Memperbarui access token menggunakan refresh token yang valid
 exports.refresh = async (req, res) => {
   try {
-    const { refresh_token } = req.body;
-    if (!refresh_token) {
+    const { refresh_token } = req.body || {};
+    if (!isNonEmptyString(refresh_token)) {
       return res.status(401).json({
         success: false,
         message: "Refresh token wajib disertakan",
@@ -156,11 +164,19 @@ exports.refresh = async (req, res) => {
 
     let decoded;
     try {
-      decoded = jwt.verify(refresh_token, getRefreshSecret());
+      decoded = jwt.verify(refresh_token, getRefreshSecret(), { algorithms: ["HS256"] });
     } catch (e) {
       return res.status(401).json({
         success: false,
         message: "Refresh token kedaluwarsa atau tidak valid",
+        data: null
+      });
+    }
+
+    if (decoded.token_type && decoded.token_type !== "refresh") {
+      return res.status(401).json({
+        success: false,
+        message: "Token bukan merupakan refresh token yang valid",
         data: null
       });
     }
@@ -178,9 +194,9 @@ exports.refresh = async (req, res) => {
     }
 
     const newAccessToken = jwt.sign(
-      { id_user: user.id_user, email: user.email, role: user.role },
+      { id_user: user.id_user, email: user.email, role: user.role, token_type: "access" },
       getAccessSecret(),
-      { expiresIn: process.env.JWT_ACCESS_EXPIRES || "15m" }
+      { algorithm: "HS256", expiresIn: process.env.JWT_ACCESS_EXPIRES || "15m" }
     );
 
     return res.status(200).json({
@@ -191,11 +207,12 @@ exports.refresh = async (req, res) => {
       }
     });
   } catch (err) {
-    return res.status(500).json({ success: false, message: err.message, data: null });
+    console.error("Error refresh:", err.message);
+    return res.status(500).json({ success: false, message: "Terjadi kesalahan server saat memperbarui token", data: null });
   }
 };
 
-// POST /api/auth/logout
+// POST /api/auth/logout — Mencabut sesi refresh token pengguna
 exports.logout = async (req, res) => {
   try {
     await User.update(
@@ -209,6 +226,7 @@ exports.logout = async (req, res) => {
       data: null
     });
   } catch (err) {
-    return res.status(500).json({ success: false, message: err.message, data: null });
+    console.error("Error logout:", err.message);
+    return res.status(500).json({ success: false, message: "Terjadi kesalahan server saat logout", data: null });
   }
 };
