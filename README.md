@@ -9,10 +9,11 @@ Backend REST API untuk aplikasi **SoundVault** (Bursa Personal Audio & IEM) pada
 ---
 
 ## Tautan & Dokumentasi
-- **Vercel Deployment:** *(Menyusul setelah deploy)*
-- **Swagger UI (`/api-docs`):** *(Menyusul setelah deploy)*
-- **Entity Relationship Diagram (ERD - G-Docs):** *(Menyusul)*
-- **Use Case Diagram (G-Docs):** *(Menyusul)*
+- **Vercel Deployment (Base URL):** [https://0220-soundvault-pws.vercel.app](https://0220-soundvault-pws.vercel.app)
+- **Health Check (`/api/health`):** [https://0220-soundvault-pws.vercel.app/api/health](https://0220-soundvault-pws.vercel.app/api/health)
+- **Swagger UI (`/api-docs`):** [https://0220-soundvault-pws.vercel.app/api-docs](https://0220-soundvault-pws.vercel.app/api-docs)
+- **Chatbot Web UI (`/chatbot`):** [https://0220-soundvault-pws.vercel.app/chatbot](https://0220-soundvault-pws.vercel.app/chatbot)
+- **Entity Relationship Diagram (ERD) & Use Case Diagram (G-Docs):** [Komponen SoundVault Web Service](https://docs.google.com/document/d/1jwh4AhdNzxXKMmUDrUkFNd1IxsCAb0UZoQW_A0mH1WM/edit)
 
 ---
 
@@ -31,6 +32,11 @@ Backend REST API untuk aplikasi **SoundVault** (Bursa Personal Audio & IEM) pada
 - **Tampilan Web Chatbot (`/chatbot`)** ( `bda2bd7` ): Membuat `routes/chatbotPage.js` berisi halaman chat HTML/CSS/JS ringan, responsif, XSS-safe (`textContent`), dan *quick-prompt chips*.
 - **Integrasi Chatbot (`index.js`)** ( `c71b905` ): Memasang `/chatbot` sebelum middleware DB *lazy* dan `/api/chat` setelahnya.
 - **Pembaruan OpenAPI & Test Chatbot** ( `7218ede` ): Menambahkan `POST /chat` ke `docs/openapi.json` (total 25 operasi) serta pengujian `GET /chatbot` di `tests/swagger.test.js`.
+- **Audit Keamanan & Hardening API** ( `31cdc9c` ): Memperketat verifikasi JWT (`HS256` + cek `token_type`), validasi input & ID positif, header keamanan HTTP (`nosniff`, `DENY`, `no-referrer`), limit body JSON `100kb`, pesan error 500 generik, serta asersi keamanan di `tests/swagger.test.js`.
+- **Konfigurasi Deploy Vercel (`vercel.json`)** ( `1386389` ): Menambahkan `vercel.json` (`@vercel/node`) dan `package-lock.json` untuk deployment serverless di Vercel.
+- **Pembaruan Contoh OpenAPI (`docs/openapi.json`)** ( `f4eceb6` ): Mengganti contoh data pengguna di schema OpenAPI menjadi `John Doe` (`john.doe@example.com`).
+- **Dependensi Gemini SDK (`package.json`, `.env.example`)** ( `5b7ed28` ): Menambahkan `@google/genai` serta variabel `GEMINI_API_KEY` dan `GEMINI_MODEL` di `.env.example`.
+- **Integrasi Gemini API Chatbot (`controllers/chatController.js`)** ( `f01f7f9` ): Menghubungkan `POST /api/chat` ke Gemini API (`gemini-3.5-flash-lite`) dengan konteks merek & produk aktif dari PostgreSQL Supabase, disertai *fallback* otomatis ke pencarian lokal.
 
 ### Week 1 (15–16 Desember 2026)
 - **Inisialisasi Proyek & Konfigurasi Dasar** ( `bbf0257` ): Menyiapkan struktur awal repositori `0220_SoundVault_PWS`, `package.json` (Express, PostgreSQL, Sequelize, JWT, bcryptjs), `.gitignore`, `.env.example`, dan `README.md`.
