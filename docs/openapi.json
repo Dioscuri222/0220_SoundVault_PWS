@@ -41,8 +41,8 @@
         "type": "object",
         "required": ["nama_lengkap", "email", "password", "no_telepon"],
         "properties": {
-          "nama_lengkap": { "type": "string", "example": "Budi Santoso" },
-          "email": { "type": "string", "format": "email", "example": "budi@example.com" },
+          "nama_lengkap": { "type": "string", "example": "John Doe" },
+          "email": { "type": "string", "format": "email", "example": "john.doe@example.com" },
           "password": { "type": "string", "format": "password", "minLength": 8, "example": "password123" },
           "no_telepon": { "type": "string", "example": "081234567890" }
         }
