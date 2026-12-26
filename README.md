@@ -18,7 +18,7 @@ Backend REST API untuk aplikasi **SoundVault** (Bursa Personal Audio & IEM) pada
 
 ## Progress Mingguan (Weekly Progress)
 
-### Week 2 (21–22 Desember 2026)
+### Week 2 (21–26 Desember 2026)
 - **Modul Transaksi Penawaran (`/api/offers`)** ( `4791fe9` ): Mengimplementasikan `controllers/offerController.js` dan `routes/offerRoutes.js` berbasis Sequelize untuk pengajuan `NEGO`/`DIRECT_BUY`, daftar penawaran `outgoing`/`incoming`, respon atomik penjual (`sequelize.transaction()` + row lock), pembatalan, dan penyelesaian transaksi.
 - **Modul Wishlist (`/api/wishlists`)** ( `ccc986c` ): Mengimplementasikan `controllers/wishlistController.js` dan `routes/wishlistRoutes.js` berbasis Sequelize untuk manajemen wishlist per pengguna (`GET`, `POST`, `PATCH /:id`, `DELETE /:id`).
 - **Integrasi Rute API (`index.js`)** ( `7fcced9` ): Mendaftarkan rute `/api/offers` dan `/api/wishlists` pada `index.js`.
@@ -27,6 +27,10 @@ Backend REST API untuk aplikasi **SoundVault** (Bursa Personal Audio & IEM) pada
 - **Router Swagger UI CDN (`docs/swagger.js`)** ( `6521214` ): Menyajikan `/openapi.json` dan `/api-docs` memakai aset CDN `swagger-ui-dist@5.36.0` agar aman di Vercel serverless.
 - **Integrasi Swagger UI (`index.js`)** ( `fec7aa2` ): Memasang `docs/swagger.js` sebelum middleware koneksi database *lazy* agar dokumentasi dapat dibuka tanpa login dan tanpa menunggu DB.
 - **Smoke Test Swagger (`tests/swagger.test.js`)** ( `273f4a1` ): Menambahkan pengujian kecocokan 24 operasi OpenAPI dengan router Express, validasi `$ref`, dan skrip `npm test`.
+- **Backend Chatbot (`/api/chat`)** ( `fd8ce8d` ): Menambahkan `controllers/chatController.js` dan `routes/chatRoutes.js` (rule-based FAQ + pencarian live `ListingItem` & `AudioBrand` berbasis Sequelize).
+- **Tampilan Web Chatbot (`/chatbot`)** ( `bda2bd7` ): Membuat `routes/chatbotPage.js` berisi halaman chat HTML/CSS/JS ringan, responsif, XSS-safe (`textContent`), dan *quick-prompt chips*.
+- **Integrasi Chatbot (`index.js`)** ( `c71b905` ): Memasang `/chatbot` sebelum middleware DB *lazy* dan `/api/chat` setelahnya.
+- **Pembaruan OpenAPI & Test Chatbot** ( `7218ede` ): Menambahkan `POST /chat` ke `docs/openapi.json` (total 25 operasi) serta pengujian `GET /chatbot` di `tests/swagger.test.js`.
 
 ### Week 1 (15–16 Desember 2026)
 - **Inisialisasi Proyek & Konfigurasi Dasar** ( `bbf0257` ): Menyiapkan struktur awal repositori `0220_SoundVault_PWS`, `package.json` (Express, PostgreSQL, Sequelize, JWT, bcryptjs), `.gitignore`, `.env.example`, dan `README.md`.
